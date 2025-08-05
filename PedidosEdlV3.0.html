@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Pedidos v16</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: Arial, sans-serif; background: #f5f5f5; padding: 20px; }
+        .container { max-width: 1200px; margin: 0 auto; }
+        .card { background: white; border-radius: 8px; padding: 20px; margin-bottom: 20px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .header { text-align: center; }
+        .title { font-size: 28px; color: #ea580c; margin-bottom: 10px; }
+        .version { font-size: 12px; color: #666; margin-bottom: 10px; }
+        .datetime { background: #f3f4f6; padding: 10px; border-radius: 5px; font-weight: bold; }
+        .section-title { font-size: 18px; margin-bottom: 15px; color: #333; }
+        .grid { display: grid; gap: 10px; }
+        .grid-2 { grid-template-columns: 1fr 1fr; }
+        .grid-3 { grid-template-columns: 1fr 1fr 1fr; }
+        @media (min-width: 768px) { .lg-grid-2 { grid-template-columns: 1fr 1fr; } }
+        .button { padding: 10px; border: 2px solid #ddd; border-radius: 5px; background: white; cursor: pointer; text-align: center; }
+        .button:hover { background: #f0f0f0; }
+        .button.selected { background: #ea580c; color: white; border-color: #ea580c; }
+        .button.blue { background: #3b82f6; color: white; }
+        .button.green { background: #10b981; color: white; }
+        .button.red { background: #ef4444; color: white; }
+        .button.gray { background: #6b7280; color: white; }
+        .input { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 5px; }
+        .menu-item { display: flex; justify-content: space-between; align-items: center; padding: 10px; border: 1px solid #eee; border-radius: 5px; margin-bottom: 10px; }
+        .qty-controls { display: flex; align-items: center; gap: 10px; }
+        .qty-btn { width: 30px; height: 30px; border: 1px solid #ddd; background: white; cursor: pointer; border-radius: 3px; }
+        .order-item { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #eee; }
+        .total { font-size: 20px; font-weight: bold; margin-top: 10px; }
+        .btn-primary { background: #ea580c; color: white; border: none; padding: 12px 20px; border-radius: 5px; cursor: pointer; }
+        .btn-secondary { background: #6b7280; color: white; border: none; padding: 12px 20px; border-radius: 5px; cursor: pointer; }
+        .hidden { display: none !important; }
+        .modal { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; z-index: 1000; }
+        .modal-content { background: white; padding: 20px; border-radius: 8px; max-width: 400px; width: 90%; max-height: 90vh; overflow-y: auto; }
+        .payment-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 15px 0; }
+        .payment-btn { padding: 15px; border: 2px solid #ddd; background: white; cursor: pointer; border-radius: 5px; }
+        .payment-btn.selected { background: #3b82f6; color: white; }
+        .final-amount { background: #e0f2fe; padding: 15px; border-radius: 5px; margin: 15px 0; font-weight: bold; }
+        .features-badge { position: fixed; top: 10px; right: 10px; background: #10b981; color: white; padding: 8px 12px; border-radius: 20px; font-size: 12px; z-index: 999; }
+    </style>
+</head>
+<body>
+    <div class="features-badge">v16 ✨ Opciones Cliente</div>
+    
+    <div class="container">
+        <!-- Header -->
+        <div class="card header">
+            <h1 class="title">🍲 Sistema de Pedidos</h1>
+            <div class="version">Versión 16 - Opciones de cliente + Navegación por categorías + Servicio mixto</div>
+            <p>Gestión de pedidos del restaurante</p>
+            <div class="datetime" id="datetime">Fecha y hora</div>
+        </div>
+
+        <!-- Panel principal -->
+        <div id="mainPanel">
+            <div class="grid lg-grid-2">
+                <!-- Formulario -->
+                <div class="card">
+                    <h2 class="section-title">👤 Nuevo Pedido</h2>
+
+                    <!-- Mesero -->
+                    <div style="margin-bottom: 15px;">
+                        <label style="display: block; margin-bottom: 5px; font-weight: bold;">Mesero</label>
+                        <div class="grid grid-3">
+                            <button class="button" onclick="selectWaiter('Susy')">Susy</button>
+                            <button class="button" onclick="selectWaiter('Pablo')">Pablo</button>
+                            <button class="button" onclick="selectWaiter('Rodrigo')">Rodrigo</button>
+                        </div>
+                    </div>
+
+                    <!-- Mesa -->
+                    <div style="margin-bottom: 15px;">
+                        <label style="display: block; margin-bottom: 5px; font-weight: bold;">Mesa</label>
+                        <div class="grid grid-3">
+                            <button class="button" onclick="selectTable(1)">Mesa 1</button>
+                            <button class="button" onclick="selectTable(2)">Mesa 2</button>
+                            <button class="button" onclick="selectTable(3)">Mesa 3</button>
+                            <button class="button" onclick="selectTable(4)">Mesa 4</button>
+                            <button class="button" onclick="selectTable(5)">Mesa 5</button>
+                            <button class="button" onclick="selectTable(6)">Mesa 6</button>
+                        </div>
+                    </div>
+
+                    <!-- Cliente -->
+                    <div style="margin-bottom: 15px;">
+                        <label style="display: block; margin-bottom: 5px; font-weight: bold;">Cliente</label>
+                        <input type="text" id="customerInput" class="input" placeholder="Nombre del cliente" onchange="handleCustomer()">
+                        
+                        <!-- Casilleros de selección (radio buttons) -->
+                        <div style="margin-top: 10px;">
+                            <label style="display: block; margin-bottom: 8px; font-weight: bold; color: #666; font-size: 14px;">O seleccione una opción:</label>
+                            <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px;">
+                                <label style="display: flex; align-items: center; font-size: 13px; cursor: pointer;">
+                                    <input type="radio" name="customerOption" value="Olla" onchange="handleCustomerOption('Olla')" style="margin-right: 5px;">
+                                    Olla
+                                </label>
+                                <label style="display: flex; align-items: center; font-size: 13px; cursor: pointer;">
+                                    <input type="radio" name="customerOption" value="Balde" onchange="handleCustomerOption('Balde')" style="margin-right: 5px;">
+                                    Balde
+                                </label>
+                                <label style="display: flex; align-items: center; font-size: 13px; cursor: pointer;">
+                                    <input type="radio" name="customerOption" value="Lechera" onchange="handleCustomerOption('Lechera')" style="margin-right: 5px;">
+                                    Lechera
+                                </label>
+                                <label style="display: flex; align-items: center; font-size: 13px; cursor: pointer;">
+                                    <input type="radio" name="customerOption" value="Tazón" onchange="handleCustomerOption('Tazón')" style="margin-right: 5px;">
+                                    Tazón
+                                </label>
+                                <label style="display: flex; align-items: center; font-size: 13px; cursor: pointer;">
+                                    <input type="radio" name="customerOption" value="Uber" onchange="handleCustomerOption('Uber')" style="margin-right: 5px;">
+                                    Uber
+                                </label>
+                                <label style="display: flex; align-items: center; font-size: 13px; cursor: pointer;">
+                                    <input type="radio" name="customerOption" value="Rappi" onchange="handleCustomerOption('Rappi')" style="margin-right: 5px;">
+                                    Rappi
+                                </label>
+                                <label style="display: flex; align-items: center; font-size: 13px; cursor: pointer; grid-column: span 1;">
+                                    <input type="radio" name="customerOption" value="Pedidos Ya" onchange="handleCustomerOption('Pedidos Ya')" style="margin-right: 5px;">
+                                    Pedidos Ya
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Tipo de servicio -->
+                    <div style="margin-bottom: 15px;">
+                        <label style="display: block; margin-bottom: 5px; font-weight: bold;">Tipo de Servicio</label>
+                        <div class="grid grid-2">
+                            <button class="button" onclick="selectService('servirse')">Servirse</button>
+                            <button class="button" onclick="selectService('llevar')">Llevar</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Menú -->
+                <div class="card">
+                    <h2 class="section-title">📋 Menú</h2>
+                    <div id="menuContainer">
+                        <p>Seleccione primero un tipo de servicio</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Resumen -->
+            <div class="card hidden" id="orderSummary">
+                <h2 class="section-title">🛒 Resumen del Pedido</h2>
+                <div id="orderItems"></div>
+                <div class="total">Total: $<span id="totalAmount">0.00</span></div>
+            </div>
+
+            <!-- Botones -->
+            <div style="display: flex; gap: 15px; margin-top: 20px;">
+                <button id="paymentBtn" class="btn-primary hidden" onclick="showPayment()">Proceder al Pago</button>
+                <button class="btn-secondary" onclick="showCompleted()">Ver Pedidos Completados</button>
+            </div>
+        </div>
+
+        <!-- Panel de completados -->
+        <div id="completedPanel" class="hidden">
+            <div class="card">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                    <h2 class="section-title">📋 Pedidos Completados</h2>
+                    <button class="btn-secondary" onclick="backToMain()">Volver</button>
+                </div>
+                <div id="completedList">
+                    <p>No hay pedidos completados</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de Pago -->
+    <div id="paymentModal" class="modal hidden">
+        <div class="modal-content">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                <h3>💳 Método de Pago</h3>
+                <button style="background: none; border: none; font-size: 20px; cursor: pointer;" onclick="closePayment()">&times;</button>
+            </div>
+            <div class="payment-grid">
+                <button class="payment-btn" onclick="selectPayment('Efectivo')">Efectivo</button>
+                <button class="payment-btn" onclick="selectPayment('Transferencia')">Transferencia</button>
+                <button class="payment-btn" onclick="selectPayment('De Una')">De Una</button>
+                <button class="payment-btn" onclick="selectPayment('Payphone')">Payphone</button>
+            </div>
+            <div id="finalAmountDiv" class="final-amount hidden">
+                Monto final: $<span id="finalAmount">0.00</span>
+            </div>
+            <button id="completeBtn" class="btn-primary" style="width: 100%;" disabled onclick="completeOrder()">
+                Completar Pedido
+            </button>
+        </div>
+    </div>
+
+    <!-- Modal de Detalles -->
+    <div id="detailsModal" class="modal hidden">
+        <div class="modal-content">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                <h3>📄 Detalles del Pedido</h3>
+                <button style="background: none; border: none; font-size: 20px; cursor: pointer;" onclick="closeDetails()">&times;</button>
+            </div>
+            <div id="detailsContent"></div>
+        </div>
+    </div>
+
+    <script>
+        console.log("🚀 SISTEMA DE PEDIDOS v16 INICIADO");
+        console.log("✨ Funciones: Opciones de cliente + Navegación simple + Servicio mixto");
+        
+        // Estado global
+        var state = {
+            waiter: '',
+            table: '',
+            customer: '',
+            customerOption: '', // Cambio: solo una opción en lugar de array
+            serviceType: '',
+            items: [],
+            total: 0,
+            paymentMethod: '',
+            finalAmount: 0,
+            completedOrders: [],
+            occupiedTables: [],
+            orderNotes: ''
+        };
+
+        // Menú organizado por categorías
+        var menu = {
+            servirse: {
+                platos: [
+                    { name: 'Encebollado', price: 3 },
+                    { name: 'Medio Encebollado', price: 1.80 },
+                    { name: 'Encebollado Mixto', price: 5 },
+                    { name: 'Medio Encebollado Mixto', price: 3.50 },
+                    { name: 'Caldo de Manguera', price: 3 },
+                    { name: 'Medio Caldo de Manguera', price: 1.80 },
+                    { name: 'Camarones Apanados', price: 3.75 },
+                    { name: 'Medio Camarones Apanados', price: 2.50 },
+                    { name: 'Corvina Frita', price: 5 },
+                    { name: 'Corvina Mixta con Camarones Apanados', price: 7 }
+                ],
+                extras: [
+                    { name: 'Chifle Grande', price: 1 },
+                    { name: 'Chifle Mediano', price: 0.50 },
+                    { name: 'Tostado Grande', price: 1 },
+                    { name: 'Tostado Mediano', price: 0.50 },
+                    { name: 'Arroz Grande', price: 1 },
+                    { name: 'Arroz Mediano', price: 0.70 },
+                    { name: 'Arroz Pequeño', price: 0.50 }
+                ],
+                bebidas: [
+                    { name: 'Gelatina con crema', price: 0.50 },
+                    { name: 'Gelatina sin crema', price: 0.40 },
+                    { name: 'Jugo Mora', price: 1 },
+                    { name: 'Avena Piña', price: 1 },
+                    { name: 'Jarra Mora', price: 4.50 },
+                    { name: 'Media Jarra Mora', price: 2.25 },
+                    { name: 'Jarra Avena Piña', price: 4.00 },
+                    { name: 'Media Jarra Avena Piña', price: 2 },
+                    { name: 'Cola Grande', price: 1.80 },
+                    { name: 'Cola Mediana', price: 0.60 },
+                    { name: 'Cola Personal', price: 0.50 },
+                    { name: 'Agua Mediana', price: 0.70 },
+                    { name: 'Agua Personal', price: 0.50 },
+                    { name: 'Cerveza Pilsener', price: 3 },
+                    { name: 'Cerveza Club', price: 3 }
+                ],
+                tarrinas: [
+                    { name: 'Tarrina', price: 0.20 },
+                    { name: 'Contenedor', price: 0.25 }
+                ]
+            },
+            llevar: {
+                platos: [
+                    { name: 'Encebollado', price: 3.20 },
+                    { name: 'Medio Encebollado', price: 2 },
+                    { name: 'Encebollado Mixto', price: 5 },
+                    { name: 'Medio Encebollado Mixto', price: 3.70 },
+                    { name: 'Caldo de Manguera', price: 3.20 },
+                    { name: 'Medio Caldo de Manguera', price: 2 },
+                    { name: 'Camarones Apanados', price: 4 },
+                    { name: 'Medio Camarones Apanados', price: 2.75 },
+                    { name: 'Corvina Frita', price: 5.25 },
+                    { name: 'Corvina Mixta con Camarones Apanados', price: 7.25 }
+                ],
+                extras: [
+                    { name: 'Chifle Grande', price: 1 },
+                    { name: 'Chifle Mediano', price: 0.50 },
+                    { name: 'Tostado Grande', price: 1 },
+                    { name: 'Tostado Mediano', price: 0.50 },
+                    { name: 'Arroz Grande', price: 1 },
+                    { name: 'Arroz Mediano', price: 0.70 },
+                    { name: 'Arroz Pequeño', price: 0.50 }
+                ],
+                bebidas: [
+                    { name: 'Gelatina con crema', price: 0.50 },
+                    { name: 'Gelatina sin crema', price: 0.40 },
+                    { name: 'Jugo Mora Botella', price: 1.10 },
+                    { name: 'Avena Piña Botella', price: 1.10 },
+                    { name: 'Jarra Mora', price: 4.50 },
+                    { name: 'Media Jarra Mora', price: 2.25 },
+                    { name: 'Jarra Avena Piña', price: 4.00 },
+                    { name: 'Media Jarra Avena Piña', price: 2 },
+                    { name: 'Cola Grande', price: 1.80 },
+                    { name: 'Cola Mediana', price: 0.60 },
+                    { name: 'Cola Personal', price: 0.50 },
+                    { name: 'Agua Mediana', price: 0.70 },
+                    { name: 'Agua Personal', price: 0.50 },
+                    { name: 'Cerveza Pilsener', price: 3 },
+                    { name: 'Cerveza Club', price: 3 }
+                ],
+                tarrinas: [
+                    { name: 'Tarrina', price: 0.20 },
+                    { name: 'Contenedor', price: 0.25 }
+                ]
+            }
+        };
+
+        // Actualizar fecha/hora
+        function updateTime() {
+            var now = new Date();
+            var timeString = now.toLocaleString('es-ES');
+            document.getElementById('datetime').textContent = timeString;
+        }
+
+        updateTime();
+        setInterval(updateTime, 1000);
+
+        // Funciones principales
+        function selectWaiter(waiter) {
+            state.waiter = waiter;
+            var buttons = document.querySelectorAll('button');
+            for (var i = 0; i < buttons.length; i++) {
+                if (buttons[i].textContent === waiter) {
+                    buttons[i].className = 'button selected';
+                } else if (buttons[i].textContent === 'Susy' || buttons[i].textContent === 'Pablo' || buttons[i].textContent === 'Rodrigo') {
+                    buttons[i].className = 'button';
+                }
+            }
+        }
+
+        function selectTable(tableNum) {
+            if (state.table === tableNum) {
+                state.table = '';
+                state.occupiedTables = state.occupiedTables.filter(function(t) { return t !== tableNum; });
+            } else {
+                if (state.occupiedTables.indexOf(tableNum) !== -1) {
+                    alert('Esta mesa está ocupada');
+                    return;
+                }
+                if (state.table) {
+                    state.occupiedTables = state.occupiedTables.filter(function(t) { return t !== state.table; });
+                }
+                state.table = tableNum;
+                state.customer = '';
+                document.getElementById('customerInput').value = '';
+                
+                // NUEVO: Limpiar opciones de cliente al seleccionar mesa
